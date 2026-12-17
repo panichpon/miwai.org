@@ -1,0 +1,13 @@
+# Build output (regenerate anytime with `python build-dist.py`)
+dist/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# OS / Editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
