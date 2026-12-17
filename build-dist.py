@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Build clean production dist/ folder for MIWAI.ORG with automatic cache-busting."""
+"""Build clean production dist/ folder for MIWAI.ORG with automatic cache-busting and optional versioned ZIP."""
+import argparse
 import hashlib
 import os
 import re
 import shutil
 import xml.etree.ElementTree as ET
+import zipfile
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DIST = os.path.join(ROOT, 'dist')
+RELEASES = os.path.join(ROOT, 'releases')
 HTML_FILES = ['index.html', 'about.html', 'committee.html', 'previous.html', 'news.html']
 
 
@@ -112,5 +115,28 @@ def build():
     assert not errors, 'Verification failed!'
 
 
+def package_zip(version: str) -> str:
+    os.makedirs(RELEASES, exist_ok=True)
+    safe_ver = re.sub(r'[^A-Za-z0-9._-]', '-', version.strip())
+    zip_name = f'miwai-org-{safe_ver}.zip'
+    zip_path = os.path.join(RELEASES, zip_name)
+    with zipfile.ZipFile(zip_path, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+        for dirpath, _, filenames in os.walk(DIST):
+            for fn in sorted(filenames):
+                full_path = os.path.join(dirpath, fn)
+                arcname = os.path.relpath(full_path, DIST).replace(os.sep, '/')
+                zf.write(full_path, arcname)
+    size_kb = os.path.getsize(zip_path) / 1024
+    print(f'Packaged release zip: releases/{zip_name} ({size_kb:.1f} KB)')
+    return zip_path
+
+
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description='Build clean dist/ for MIWAI.ORG')
+    parser.add_argument('--version', '-v', help='Version tag for zip package (e.g. v1.0.0)')
+    parser.add_argument('--zip', action='store_true', help='Also package dist/ into releases/miwai-org-<version>.zip')
+    args = parser.parse_args()
+
     build()
+    if args.zip or args.version:
+        package_zip(args.version or 'latest')
