@@ -1,5 +1,6 @@
-# Build output (regenerate anytime with `python build-dist.py`)
+# Build & release archives (regenerate with `python build-dist.py --version vX.Y.Z --zip`)
 dist/
+releases/
 
 # Python cache
 __pycache__/
